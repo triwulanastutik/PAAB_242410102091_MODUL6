@@ -64,6 +64,7 @@ class BookingService {
 
       return [];
     } catch (e) {
+      print('GET BOOKINGS ERROR: $e');
       return [];
     }
   }
@@ -92,6 +93,7 @@ class BookingService {
 
       return [];
     } catch (e) {
+      print('GET ALL BOOKINGS ERROR: $e');
       return [];
     }
   }
@@ -150,6 +152,33 @@ class BookingService {
       return jsonDecode(response.body);
     } catch (e) {
       print('VERIFY ERROR: $e');
+
+      return {'success': false, 'message': 'Terjadi kesalahan: $e'};
+    }
+  }
+
+  // =========================
+  // CANCEL BOOKING
+  // =========================
+  static Future<Map<String, dynamic>> cancelBooking(String bookingId) async {
+    try {
+      final headers = await AuthService.getAuthHeaders();
+
+      final response = await http.patch(
+        Uri.parse('${ApiConstants.bookings}/$bookingId/cancel'),
+        headers: headers,
+      );
+
+      print('CANCEL STATUS: ${response.statusCode}');
+      print('CANCEL BODY: ${response.body}');
+
+      if (response.body.isEmpty) {
+        return {'success': false, 'message': 'Response kosong dari server'};
+      }
+
+      return jsonDecode(response.body);
+    } catch (e) {
+      print('CANCEL ERROR: $e');
 
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
