@@ -13,30 +13,29 @@ class BookingService {
     required String carId,
     required String startDate,
     required String endDate,
+    required String pickupLocation,
+    required String returnLocation,
   }) async {
     try {
       final headers = await AuthService.getAuthHeaders();
 
       final response = await http.post(
         Uri.parse(ApiConstants.bookings),
-
         headers: headers,
-
         body: jsonEncode({
           'car': carId,
           'startDate': startDate,
           'endDate': endDate,
+          'pickupLocation': pickupLocation,
+          'returnLocation': returnLocation,
         }),
       );
 
       print('CREATE BOOKING STATUS: ${response.statusCode}');
-
       print('CREATE BOOKING BODY: ${response.body}');
 
       return jsonDecode(response.body);
     } catch (e) {
-      print('ERROR CREATE BOOKING: $e');
-
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
   }
@@ -53,14 +52,9 @@ class BookingService {
         headers: headers,
       );
 
-      print('GET MY BOOKINGS STATUS: ${response.statusCode}');
-
-      print('GET MY BOOKINGS BODY: ${response.body}');
-
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200 && data['success'] == true) {
-        // SUPPORT 2 FORMAT RESPONSE
         final List bookings = data['data'] is List
             ? data['data']
             : data['data']['bookings'] ?? [];
@@ -70,7 +64,6 @@ class BookingService {
 
       return [];
     } catch (e) {
-      print('ERROR GET MY BOOKINGS: $e');
       return [];
     }
   }
@@ -87,10 +80,6 @@ class BookingService {
         headers: headers,
       );
 
-      print('GET ALL BOOKINGS STATUS: ${response.statusCode}');
-
-      print('GET ALL BOOKINGS BODY: ${response.body}');
-
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200 && data['success'] == true) {
@@ -103,7 +92,6 @@ class BookingService {
 
       return [];
     } catch (e) {
-      print('ERROR GET ALL BOOKINGS: $e');
       return [];
     }
   }
@@ -117,18 +105,11 @@ class BookingService {
 
       final response = await http.put(
         Uri.parse('${ApiConstants.bookings}/$bookingId/confirm'),
-
         headers: headers,
       );
 
-      print('CONFIRM BOOKING STATUS: ${response.statusCode}');
-
-      print('CONFIRM BOOKING BODY: ${response.body}');
-
       return jsonDecode(response.body);
     } catch (e) {
-      print('ERROR CONFIRM BOOKING: $e');
-
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
   }
@@ -142,42 +123,33 @@ class BookingService {
 
       final response = await http.put(
         Uri.parse('${ApiConstants.bookings}/$bookingId/complete'),
-
         headers: headers,
       );
 
-      print('COMPLETE BOOKING STATUS: ${response.statusCode}');
-
-      print('COMPLETE BOOKING BODY: ${response.body}');
-
       return jsonDecode(response.body);
     } catch (e) {
-      print('ERROR COMPLETE BOOKING: $e');
-
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
   }
 
   // =========================
-  // CANCEL BOOKING
+  // VERIFY PAYMENT
   // =========================
-  static Future<Map<String, dynamic>> cancelBooking(String bookingId) async {
+  static Future<Map<String, dynamic>> verifyPayment(String paymentId) async {
     try {
       final headers = await AuthService.getAuthHeaders();
 
       final response = await http.put(
-        Uri.parse('${ApiConstants.bookings}/$bookingId/cancel'),
-
+        Uri.parse('${ApiConstants.payments}/$paymentId/verify'),
         headers: headers,
       );
 
-      print('CANCEL BOOKING STATUS: ${response.statusCode}');
-
-      print('CANCEL BOOKING BODY: ${response.body}');
+      print('VERIFY STATUS: ${response.statusCode}');
+      print('VERIFY BODY: ${response.body}');
 
       return jsonDecode(response.body);
     } catch (e) {
-      print('ERROR CANCEL BOOKING: $e');
+      print('VERIFY ERROR: $e');
 
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }

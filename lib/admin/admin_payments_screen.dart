@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/payment_model.dart';
 import '../../services/payment_service.dart';
 import '../../widgets/status_badge.dart';
@@ -12,6 +13,7 @@ class AdminPaymentsScreen extends StatefulWidget {
 
 class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
   List<PaymentModel> _payments = [];
+
   bool _isLoading = true;
 
   @override
@@ -22,27 +24,48 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    _payments = await PaymentService.getMyPayments();
+
+    try {
+      _payments = await PaymentService.getAllPayments();
+
+      print('TOTAL PAYMENTS: ${_payments.length}');
+
+      if (_payments.isNotEmpty) {
+        print(_payments.first.user);
+        print(_payments.first.booking);
+      }
+    } catch (e) {
+      print('ERROR LOAD PAYMENTS: $e');
+
+      _showSnack('Gagal memuat pembayaran', isError: true);
+    }
+
     setState(() => _isLoading = false);
   }
 
   Future<void> _verify(String id) async {
     final res = await PaymentService.verifyPayment(id);
+
     _showSnack(
       res['success'] == true
-          ? 'Pembayaran diverifikasi!'
-          : res['message'] ?? 'Gagal',
+          ? 'Pembayaran berhasil diverifikasi'
+          : res['message'] ?? 'Gagal verifikasi',
       isError: res['success'] != true,
     );
+
     _load();
   }
 
   Future<void> _refund(String id) async {
     final res = await PaymentService.refundPayment(id);
+
     _showSnack(
-      res['success'] == true ? 'Refund berhasil!' : res['message'] ?? 'Gagal',
+      res['success'] == true
+          ? 'Refund berhasil'
+          : res['message'] ?? 'Gagal refund',
       isError: res['success'] != true,
     );
+
     _load();
   }
 
@@ -59,107 +82,120 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
+
       appBar: AppBar(
+        title: const Text('Kelola Pembayaran'),
         backgroundColor: const Color(0xFF1A237E),
         foregroundColor: Colors.white,
-        title: const Text('Verifikasi Pembayaran'),
-        elevation: 0,
       ),
+
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF1A237E)),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _payments.isEmpty
           ? const Center(child: Text('Tidak ada pembayaran'))
           : RefreshIndicator(
               onRefresh: _load,
-              color: const Color(0xFF1A237E),
+
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
+
                 itemCount: _payments.length,
-                itemBuilder: (_, i) {
-                  final p = _payments[i];
+
+                itemBuilder: (context, index) {
+                  final p = _payments[index];
+
                   return Container(
                     margin: const EdgeInsets.only(bottom: 14),
+
                     decoration: BoxDecoration(
                       color: Colors.white,
+
                       borderRadius: BorderRadius.circular(16),
+
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
+                          color: Colors.black.withOpacity(0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
                       ],
                     ),
+
                     child: Padding(
                       padding: const EdgeInsets.all(16),
+
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
                             children: [
-                              Text(
-                                'Payment #${p.id.substring(0, 8)}...',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1A237E),
+                              Expanded(
+                                child: Text(
+                                  p.paymentCode.isNotEmpty
+                                      ? p.paymentCode
+                                      : 'PAYMENT',
+
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1A237E),
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
+
                               StatusBadge(status: p.status),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          _row('Metode', p.paymentMethod.toUpperCase()),
+
+                          const SizedBox(height: 14),
+
+                          _row('User', p.user?['name']?.toString() ?? '-'),
+
+                          _row('Email', p.user?['email']?.toString() ?? '-'),
+
+                          _row(
+                            'Booking',
+                            p.booking?['bookingCode']?.toString() ?? '-',
+                          ),
+
+                          _row('Metode', p.method.toUpperCase()),
+
                           _row('Jumlah', 'Rp ${_fmt(p.amount)}', bold: true),
-                          if (p.proofUrl != null && p.proofUrl!.isNotEmpty)
-                            _row('Bukti', p.proofUrl!),
-                          const Divider(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (p.status == 'pending') ...[
+
+                          const SizedBox(height: 14),
+
+                          if (p.status == 'pending')
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+
+                              children: [
                                 ElevatedButton.icon(
                                   onPressed: () => _verify(p.id),
+
                                   icon: const Icon(Icons.check, size: 16),
-                                  label: const Text(
-                                    'Verifikasi',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
+
+                                  label: const Text('Verifikasi'),
+
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.green,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: Size.zero,
                                   ),
                                 ),
+
                                 const SizedBox(width: 8),
+
                                 OutlinedButton.icon(
                                   onPressed: () => _refund(p.id),
+
                                   icon: const Icon(Icons.undo, size: 16),
-                                  label: const Text(
-                                    'Refund',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.orange,
-                                    side: const BorderSide(
-                                      color: Colors.orange,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: Size.zero,
-                                  ),
+
+                                  label: const Text('Refund'),
                                 ),
                               ],
-                            ],
-                          ),
+                            ),
                         ],
                       ),
                     ),
@@ -172,22 +208,33 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
 
   Widget _row(String label, String value, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
+
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
         children: [
-          Text(
-            '$label: ',
-            style: const TextStyle(color: Colors.grey, fontSize: 13),
+          SizedBox(
+            width: 110,
+
+            child: Text(
+              '$label :',
+
+              style: const TextStyle(color: Colors.grey, fontSize: 13),
+            ),
           ),
+
           Expanded(
             child: Text(
               value,
+
               style: TextStyle(
                 fontSize: 13,
+
                 fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+
                 color: bold ? const Color(0xFF1A237E) : Colors.black87,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -195,10 +242,12 @@ class _AdminPaymentsScreenState extends State<AdminPaymentsScreen> {
     );
   }
 
-  String _fmt(double v) => v
-      .toStringAsFixed(0)
-      .replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (m) => '${m[1]}.',
-      );
+  String _fmt(double v) {
+    return v
+        .toStringAsFixed(0)
+        .replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]}.',
+        );
+  }
 }

@@ -20,6 +20,10 @@ class _BookingScreenState extends State<BookingScreen> {
 
   bool _isLoading = false;
 
+  final TextEditingController _pickupController = TextEditingController();
+
+  final TextEditingController _returnController = TextEditingController();
+
   int get _totalDays {
     if (_startDate == null || _endDate == null) {
       return 0;
@@ -76,6 +80,16 @@ class _BookingScreenState extends State<BookingScreen> {
       return;
     }
 
+    if (_pickupController.text.trim().isEmpty) {
+      _showSnack('Lokasi pengambilan wajib diisi', isError: true);
+      return;
+    }
+
+    if (_returnController.text.trim().isEmpty) {
+      _showSnack('Lokasi pengembalian wajib diisi', isError: true);
+      return;
+    }
+
     try {
       setState(() {
         _isLoading = true;
@@ -85,6 +99,8 @@ class _BookingScreenState extends State<BookingScreen> {
         carId: widget.car.id ?? '',
         startDate: _startDate!.toIso8601String(),
         endDate: _endDate!.toIso8601String(),
+        pickupLocation: _pickupController.text.trim(),
+        returnLocation: _returnController.text.trim(),
       );
 
       if (response['success'] == true) {
@@ -116,6 +132,13 @@ class _BookingScreenState extends State<BookingScreen> {
         backgroundColor: isError ? Colors.red : Colors.green,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _pickupController.dispose();
+    _returnController.dispose();
+    super.dispose();
   }
 
   @override
@@ -158,7 +181,6 @@ class _BookingScreenState extends State<BookingScreen> {
 
               child: Row(
                 children: [
-                  // IMAGE
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
 
@@ -260,6 +282,32 @@ class _BookingScreenState extends State<BookingScreen> {
               onTap: () {
                 _pickDate(isStart: false);
               },
+            ),
+
+            const SizedBox(height: 24),
+
+            TextField(
+              controller: _pickupController,
+              decoration: InputDecoration(
+                labelText: 'Lokasi Pengambilan',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                prefixIcon: const Icon(Icons.location_on),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: _returnController,
+              decoration: InputDecoration(
+                labelText: 'Lokasi Pengembalian',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                prefixIcon: const Icon(Icons.location_city),
+              ),
             ),
 
             const SizedBox(height: 24),
